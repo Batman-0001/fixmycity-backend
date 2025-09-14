@@ -5,6 +5,7 @@ import {
   listIssues,
   updateIssue,
   issueStats,
+  resolveIssueQuick,
 } from "../controllers/issues.controller";
 import { upload } from "../utils/upload";
 import { getDbStatus } from "../utils/db";
@@ -23,5 +24,6 @@ router.get("/meta/stats", issueStats);
 router.get("/:id", getIssue);
 router.post("/", upload.array("files", 5), createIssue);
 router.patch("/:id", upload.array("files", 5), updateIssue);
+router.post("/:id/resolve", resolveIssueQuick);
 
 export default router;

@@ -157,3 +157,13 @@ export async function issueStats(_req: Request, res: Response) {
     byUrgency: Object.fromEntries(byUrgency.map((x: any) => [x._id, x.count])),
   });
 }
+
+export async function resolveIssueQuick(req: Request, res: Response) {
+  const issue = await Issue.findByIdAndUpdate(
+    req.params.id,
+    { status: "resolved" },
+    { new: true }
+  );
+  if (!issue) return res.status(404).json({ error: "Issue not found" });
+  res.json(issue);
+}
