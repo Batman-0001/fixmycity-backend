@@ -6,6 +6,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import path from "path";
 import issuesRouter from "./routes/issues.routes";
+import authRouter from "./routes/auth.routes";
 import { getDbStatus } from "./utils/db";
 import { errorHandler, notFound } from "./middleware/error";
 
@@ -35,6 +36,7 @@ app.get("/api/health", (_req: Request, res: Response) => {
   });
 });
 
+app.use("/api/auth", authRouter);
 app.use("/api/issues", issuesRouter);
 
 app.use(notFound);
