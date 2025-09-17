@@ -12,11 +12,24 @@ import { getDbStatus } from "../utils/db";
 
 const router = Router();
 
-// For both admin and frontend; can extend with auth later
+// Connectivity guard.
+// Previous behavior: returned 503 for ALL requests if DB was down which broke frontend "My Issues" list.
+// New behavior: For read requests we return an empty list payload so UI can still render gracefully.
 router.use((req, res, next) => {
   const { connected } = getDbStatus();
-  if (!connected)
+  if (!connected) {
+    // Allow GET / (list) to succeed with empty dataset so clients don't show hard errors
+    if (req.method === "GET" && req.path === "/") {
+      return res.json({
+        items: [],
+        total: 0,
+        page: 1,
+        pages: 0,
+        offline: true,
+      });
+    }
     return res.status(503).json({ error: "Database unavailable" });
+  }
   next();
 });
 router.get("/", listIssues);

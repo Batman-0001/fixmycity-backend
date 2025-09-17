@@ -14,7 +14,7 @@ export interface IUser extends Document {
   phone: string;
   email: string;
   password: string;
-  role: "citizen" | "admin";
+  role: "citizen" | "staff" | "admin";
   isPhoneVerified: boolean;
   address: IAddress;
   avatarUrl?: string;
@@ -65,7 +65,7 @@ const UserSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ["citizen", "admin"],
+      enum: ["citizen", "staff", "admin"],
       default: "citizen",
     },
     isPhoneVerified: {

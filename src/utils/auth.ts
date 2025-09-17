@@ -7,7 +7,7 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
 
 export interface JWTPayload {
   sub: string; // user id
-  role: "citizen" | "admin";
+  role: "citizen" | "staff" | "admin";
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -75,7 +75,7 @@ export const authMiddleware = async (
   }
 };
 
-export const requireRole = (role: "citizen" | "admin") => {
+export const requireRole = (role: "citizen" | "staff" | "admin") => {
   return (
     req: AuthenticatedRequest,
     res: Response,
@@ -97,6 +97,24 @@ export const requireRole = (role: "citizen" | "admin") => {
       return;
     }
 
+    next();
+  };
+};
+
+export const requireAnyRole = (roles: Array<"citizen" | "staff" | "admin">) => {
+  return (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ): void => {
+    if (!req.user) {
+      res.status(401).json({ success: false, message: "Authentication required" });
+      return;
+    }
+    if (!roles.includes(req.user.role)) {
+      res.status(403).json({ success: false, message: `Access denied. One of roles required: ${roles.join(", ")}` });
+      return;
+    }
     next();
   };
 };
