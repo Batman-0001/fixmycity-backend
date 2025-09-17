@@ -8,6 +8,7 @@ export interface IAttachment {
   url: string; // served from /uploads
   mimetype: string;
   size: number;
+  publicId?: string; // Cloudinary public id when stored remotely
 }
 
 export interface IIssue extends Document {
@@ -29,6 +30,7 @@ const AttachmentSchema = new Schema<IAttachment>(
     url: { type: String, required: true },
     mimetype: { type: String, required: true },
     size: { type: Number, required: true },
+    publicId: { type: String },
   },
   { _id: false }
 );

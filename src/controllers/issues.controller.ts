@@ -1,5 +1,11 @@
 import { Request, Response } from "express";
 import { Issue } from "../models/Issue";
+import fs from "fs";
+import {
+  uploadToCloudinary,
+  isCloudinaryEnabled,
+  deleteFromCloudinary,
+} from "../utils/cloudinary";
 import { z } from "zod";
 
 const coordSchema = z.object({
@@ -39,20 +45,100 @@ const createIssueBody = z.object({
 });
 
 export async function createIssue(req: Request, res: Response) {
+  const requestId =
+    Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const logBase = (msg: string, data?: any) => {
+    if (data) {
+      console.log(`[createIssue][${requestId}] ${msg}`, data);
+    } else {
+      console.log(`[createIssue][${requestId}] ${msg}`);
+    }
+  };
+  const logError = (msg: string, err: any, extra?: any) => {
+    console.error(`[createIssue][${requestId}] ${msg}`, {
+      errorName: err?.name,
+      errorMessage: err?.message,
+      http_code: err?.http_code,
+      cloudinaryError: err?.error?.message,
+      ...extra,
+    });
+  };
+
+  if (!isCloudinaryEnabled()) {
+    logError("Cloudinary disabled", new Error("not-configured"));
+    return res
+      .status(500)
+      .json({
+        error: "Image storage not configured (CLOUDINARY_URL missing)",
+        code: "CLOUDINARY_NOT_CONFIGURED",
+      });
+  }
+
+  logBase("incoming body keys", Object.keys(req.body || {}));
   const parsed = createIssueBody.safeParse(req.body);
-  if (!parsed.success)
-    return res.status(400).json({ error: parsed.error.flatten() });
+  if (!parsed.success) {
+    logError("validation failed", parsed.error);
+    return res
+      .status(400)
+      .json({ error: "VALIDATION_FAILED", details: parsed.error.flatten() });
+  }
 
   const files = (req.files as Express.Multer.File[]) || [];
-  const attachments = files.map((f) => ({
-    filename: f.filename,
-    url: `/uploads/${f.filename}`,
-    mimetype: f.mimetype,
-    size: f.size,
-  }));
+  logBase(`processing ${files.length} file(s)`);
+  const attachments: any[] = [];
+  for (const f of files) {
+    const started = Date.now();
+    try {
+      logBase("upload start", {
+        original: f.originalname,
+        size: f.size,
+        path: f.path,
+      });
+      const uploaded = await uploadToCloudinary(f.path);
+      const elapsed = Date.now() - started;
+      attachments.push({
+        filename: f.originalname,
+        url: uploaded.secure_url,
+        mimetype: f.mimetype,
+        size: f.size,
+        publicId: uploaded.public_id,
+        uploadedMs: elapsed,
+      });
+      logBase("upload success", {
+        original: f.originalname,
+        publicId: uploaded.public_id,
+        ms: elapsed,
+      });
+    } catch (e: any) {
+      logError("Cloudinary upload failed", e, { original: f.originalname });
+      return res
+        .status(500)
+        .json({
+          error: "Failed to upload attachment",
+          code: "CLOUDINARY_UPLOAD_FAILED",
+          message: e?.message,
+        });
+    } finally {
+      try {
+        fs.unlinkSync(f.path);
+      } catch {}
+    }
+  }
 
-  const issue = await Issue.create({ ...parsed.data, attachments });
-  res.status(201).json(issue);
+  try {
+    const issue = await Issue.create({ ...parsed.data, attachments });
+    logBase("issue persisted", { id: issue.id });
+    return res.status(201).json(issue);
+  } catch (e: any) {
+    logError("Issue persistence failed", e);
+    return res
+      .status(500)
+      .json({
+        error: "Failed to save issue",
+        code: "ISSUE_SAVE_FAILED",
+        message: e?.message,
+      });
+  }
 }
 
 export async function listIssues(req: Request, res: Response) {
@@ -121,28 +207,105 @@ const updateIssueBody = z
   .strict();
 
 export async function updateIssue(req: Request, res: Response) {
+  const requestId =
+    Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const logBase = (msg: string, data?: any) => {
+    if (data) {
+      console.log(`[updateIssue][${requestId}] ${msg}`, data);
+    } else {
+      console.log(`[updateIssue][${requestId}] ${msg}`);
+    }
+  };
+  const logError = (msg: string, err: any, extra?: any) => {
+    console.error(`[updateIssue][${requestId}] ${msg}`, {
+      errorName: err?.name,
+      errorMessage: err?.message,
+      http_code: err?.http_code,
+      cloudinaryError: err?.error?.message,
+      ...extra,
+    });
+  };
+
+  if (!isCloudinaryEnabled()) {
+    logError("Cloudinary disabled", new Error("not-configured"));
+    return res
+      .status(500)
+      .json({
+        error: "Image storage not configured (CLOUDINARY_URL missing)",
+        code: "CLOUDINARY_NOT_CONFIGURED",
+      });
+  }
   const parsed = updateIssueBody.safeParse(req.body);
-  if (!parsed.success)
-    return res.status(400).json({ error: parsed.error.flatten() });
+  if (!parsed.success) {
+    logError("validation failed", parsed.error);
+    return res
+      .status(400)
+      .json({ error: "VALIDATION_FAILED", details: parsed.error.flatten() });
+  }
 
   const files = (req.files as Express.Multer.File[]) || [];
-  const attachments = files.map((f) => ({
-    filename: f.filename,
-    url: `/uploads/${f.filename}`,
-    mimetype: f.mimetype,
-    size: f.size,
-  }));
+  logBase(`processing ${files.length} file(s)`);
+  const attachments: any[] = [];
+  for (const f of files) {
+    const started = Date.now();
+    try {
+      logBase("upload start", { original: f.originalname, size: f.size });
+      const uploaded = await uploadToCloudinary(f.path);
+      const elapsed = Date.now() - started;
+      attachments.push({
+        filename: f.originalname,
+        url: uploaded.secure_url,
+        mimetype: f.mimetype,
+        size: f.size,
+        publicId: uploaded.public_id,
+        uploadedMs: elapsed,
+      });
+      logBase("upload success", {
+        original: f.originalname,
+        publicId: uploaded.public_id,
+        ms: elapsed,
+      });
+    } catch (e: any) {
+      logError("Cloudinary upload failed", e, { original: f.originalname });
+      return res
+        .status(500)
+        .json({
+          error: "Failed to upload attachment",
+          code: "CLOUDINARY_UPLOAD_FAILED",
+          message: e?.message,
+        });
+    } finally {
+      try {
+        fs.unlinkSync(f.path);
+      } catch {}
+    }
+  }
 
   const update: any = { ...parsed.data };
   if (attachments.length) {
     update.$push = { attachments: { $each: attachments } };
   }
 
-  const issue = await Issue.findByIdAndUpdate(req.params.id, update, {
-    new: true,
-  });
-  if (!issue) return res.status(404).json({ error: "Issue not found" });
-  res.json(issue);
+  try {
+    const issue = await Issue.findByIdAndUpdate(req.params.id, update, {
+      new: true,
+    });
+    if (!issue) return res.status(404).json({ error: "Issue not found" });
+    logBase("issue updated", {
+      id: issue.id,
+      addedAttachments: attachments.length,
+    });
+    return res.json(issue);
+  } catch (e: any) {
+    logError("Issue update failed", e);
+    return res
+      .status(500)
+      .json({
+        error: "Failed to update issue",
+        code: "ISSUE_UPDATE_FAILED",
+        message: e?.message,
+      });
+  }
 }
 
 export async function issueStats(_req: Request, res: Response) {
@@ -166,4 +329,19 @@ export async function resolveIssueQuick(req: Request, res: Response) {
   );
   if (!issue) return res.status(404).json({ error: "Issue not found" });
   res.json(issue);
+}
+
+export async function deleteIssue(req: Request, res: Response) {
+  const issue = await Issue.findById(req.params.id);
+  if (!issue) return res.status(404).json({ error: "Issue not found" });
+  // Clean up cloud assets
+  if (isCloudinaryEnabled()) {
+    for (const a of issue.attachments || []) {
+      if (a.publicId) {
+        deleteFromCloudinary(a.publicId);
+      }
+    }
+  }
+  await issue.deleteOne();
+  res.json({ success: true });
 }

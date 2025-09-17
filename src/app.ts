@@ -9,11 +9,19 @@ import issuesRouter from "./routes/issues.routes";
 import authRouter from "./routes/auth.routes";
 import profileRouter from "./routes/profile.routes";
 import { getDbStatus } from "./utils/db";
+import { isCloudinaryEnabled } from "./utils/cloudinary";
 import { errorHandler, notFound } from "./middleware/error";
 
 const app = express();
 
-app.use(helmet());
+// Configure helmet with relaxed Cross-Origin Resource Policy so that
+// frontend apps (running on a different origin/port) can load images from this server.
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+  })
+);
 app.use(
   cors({
     origin: "*",
@@ -32,6 +40,7 @@ app.get("/api/health", (_req: Request, res: Response) => {
   res.json({
     ok: true,
     db,
+    cloudinary: { enabled: isCloudinaryEnabled() },
     service: "sih25031-backend",
     time: new Date().toISOString(),
   });
