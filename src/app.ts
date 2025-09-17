@@ -8,6 +8,7 @@ import path from "path";
 import issuesRouter from "./routes/issues.routes";
 import authRouter from "./routes/auth.routes";
 import profileRouter from "./routes/profile.routes";
+import rewardsRouter from "./routes/rewards.routes";
 import { getDbStatus } from "./utils/db";
 import { isCloudinaryEnabled } from "./utils/cloudinary";
 import { errorHandler, notFound } from "./middleware/error";
@@ -49,6 +50,7 @@ app.get("/api/health", (_req: Request, res: Response) => {
 app.use("/api/auth", authRouter);
 app.use("/api/issues", issuesRouter);
 app.use("/api/profile", profileRouter);
+app.use("/api/rewards", rewardsRouter);
 
 app.use(notFound);
 app.use(errorHandler);

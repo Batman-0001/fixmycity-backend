@@ -1,3 +1,7 @@
+import {
+  awardPoints,
+  checkAndAwardWeeklyBonus,
+} from "../services/rewards.service";
 import { Request, Response } from "express";
 import { Issue } from "../models/Issue";
 import fs from "fs";
@@ -66,12 +70,10 @@ export async function createIssue(req: Request, res: Response) {
 
   if (!isCloudinaryEnabled()) {
     logError("Cloudinary disabled", new Error("not-configured"));
-    return res
-      .status(500)
-      .json({
-        error: "Image storage not configured (CLOUDINARY_URL missing)",
-        code: "CLOUDINARY_NOT_CONFIGURED",
-      });
+    return res.status(500).json({
+      error: "Image storage not configured (CLOUDINARY_URL missing)",
+      code: "CLOUDINARY_NOT_CONFIGURED",
+    });
   }
 
   logBase("incoming body keys", Object.keys(req.body || {}));
@@ -111,13 +113,11 @@ export async function createIssue(req: Request, res: Response) {
       });
     } catch (e: any) {
       logError("Cloudinary upload failed", e, { original: f.originalname });
-      return res
-        .status(500)
-        .json({
-          error: "Failed to upload attachment",
-          code: "CLOUDINARY_UPLOAD_FAILED",
-          message: e?.message,
-        });
+      return res.status(500).json({
+        error: "Failed to upload attachment",
+        code: "CLOUDINARY_UPLOAD_FAILED",
+        message: e?.message,
+      });
     } finally {
       try {
         fs.unlinkSync(f.path);
@@ -126,18 +126,30 @@ export async function createIssue(req: Request, res: Response) {
   }
 
   try {
-    const issue = await Issue.create({ ...parsed.data, attachments });
+    let reporterUserId = (req as any).user?._id || null;
+    const issue = await Issue.create({
+      ...parsed.data,
+      attachments,
+      reporterUser: reporterUserId,
+    });
     logBase("issue persisted", { id: issue.id });
+    // Reward: issue reported (10 points) only if we have a user id
+    if (reporterUserId) {
+      await awardPoints(String(reporterUserId), 10, "ISSUE_REPORTED", {
+        issueId: issue._id,
+      });
+      // Check for weekly bonus (20 points for 5+ reports this week)
+      await checkAndAwardWeeklyBonus(reporterUserId);
+      logBase("rewards processed", { userId: reporterUserId });
+    }
     return res.status(201).json(issue);
   } catch (e: any) {
     logError("Issue persistence failed", e);
-    return res
-      .status(500)
-      .json({
-        error: "Failed to save issue",
-        code: "ISSUE_SAVE_FAILED",
-        message: e?.message,
-      });
+    return res.status(500).json({
+      error: "Failed to save issue",
+      code: "ISSUE_SAVE_FAILED",
+      message: e?.message,
+    });
   }
 }
 
@@ -228,12 +240,10 @@ export async function updateIssue(req: Request, res: Response) {
 
   if (!isCloudinaryEnabled()) {
     logError("Cloudinary disabled", new Error("not-configured"));
-    return res
-      .status(500)
-      .json({
-        error: "Image storage not configured (CLOUDINARY_URL missing)",
-        code: "CLOUDINARY_NOT_CONFIGURED",
-      });
+    return res.status(500).json({
+      error: "Image storage not configured (CLOUDINARY_URL missing)",
+      code: "CLOUDINARY_NOT_CONFIGURED",
+    });
   }
   const parsed = updateIssueBody.safeParse(req.body);
   if (!parsed.success) {
@@ -267,13 +277,11 @@ export async function updateIssue(req: Request, res: Response) {
       });
     } catch (e: any) {
       logError("Cloudinary upload failed", e, { original: f.originalname });
-      return res
-        .status(500)
-        .json({
-          error: "Failed to upload attachment",
-          code: "CLOUDINARY_UPLOAD_FAILED",
-          message: e?.message,
-        });
+      return res.status(500).json({
+        error: "Failed to upload attachment",
+        code: "CLOUDINARY_UPLOAD_FAILED",
+        message: e?.message,
+      });
     } finally {
       try {
         fs.unlinkSync(f.path);
@@ -287,6 +295,8 @@ export async function updateIssue(req: Request, res: Response) {
   }
 
   try {
+    // Fetch existing to detect status transition to resolved
+    const existing = await Issue.findById(req.params.id);
     const issue = await Issue.findByIdAndUpdate(req.params.id, update, {
       new: true,
     });
@@ -295,16 +305,25 @@ export async function updateIssue(req: Request, res: Response) {
       id: issue.id,
       addedAttachments: attachments.length,
     });
+    // Award resolution points if transitioned to resolved
+    if (
+      existing &&
+      existing.status !== "resolved" &&
+      issue.status === "resolved" &&
+      issue.reporterUser
+    ) {
+      awardPoints(String(issue.reporterUser), 5, "ISSUE_RESOLVED", {
+        issueId: issue._id,
+      });
+    }
     return res.json(issue);
   } catch (e: any) {
     logError("Issue update failed", e);
-    return res
-      .status(500)
-      .json({
-        error: "Failed to update issue",
-        code: "ISSUE_UPDATE_FAILED",
-        message: e?.message,
-      });
+    return res.status(500).json({
+      error: "Failed to update issue",
+      code: "ISSUE_UPDATE_FAILED",
+      message: e?.message,
+    });
   }
 }
 
@@ -322,12 +341,19 @@ export async function issueStats(_req: Request, res: Response) {
 }
 
 export async function resolveIssueQuick(req: Request, res: Response) {
+  const existing = await Issue.findById(req.params.id);
   const issue = await Issue.findByIdAndUpdate(
     req.params.id,
     { status: "resolved" },
     { new: true }
   );
   if (!issue) return res.status(404).json({ error: "Issue not found" });
+  if (existing && existing.status !== "resolved" && issue.reporterUser) {
+    awardPoints(String(issue.reporterUser), 5, "ISSUE_RESOLVED", {
+      issueId: issue._id,
+      quick: true,
+    });
+  }
   res.json(issue);
 }
 

@@ -10,6 +10,7 @@ import {
 } from "../controllers/issues.controller";
 import { upload } from "../utils/upload";
 import { getDbStatus } from "../utils/db";
+import { authMiddleware } from "../utils/auth";
 
 const router = Router();
 
@@ -36,7 +37,7 @@ router.use((req, res, next) => {
 router.get("/", listIssues);
 router.get("/meta/stats", issueStats);
 router.get("/:id", getIssue);
-router.post("/", upload.array("files", 5), createIssue);
+router.post("/", authMiddleware, upload.array("files", 5), createIssue);
 router.patch("/:id", upload.array("files", 5), updateIssue);
 router.post("/:id/resolve", resolveIssueQuick);
 router.delete("/:id", deleteIssue);

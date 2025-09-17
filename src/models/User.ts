@@ -14,10 +14,12 @@ export interface IUser extends Document {
   phone: string;
   email: string;
   password: string;
-  role: "citizen" | "staff" | "admin";
+  role: "citizen" | "admin";
   isPhoneVerified: boolean;
   address: IAddress;
   avatarUrl?: string;
+  points: number; // reward points
+  lastLoginAt?: Date; // track last login for rewards leaderboard inclusion
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -65,7 +67,7 @@ const UserSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ["citizen", "staff", "admin"],
+      enum: ["citizen", "admin"],
       default: "citizen",
     },
     isPhoneVerified: {
@@ -80,6 +82,17 @@ const UserSchema = new Schema<IUser>(
       type: String,
       required: false,
       trim: true,
+    },
+    points: {
+      type: Number,
+      default: 0,
+      index: true,
+      min: 0,
+    },
+    lastLoginAt: {
+      type: Date,
+      required: false,
+      index: true,
     },
   },
   {

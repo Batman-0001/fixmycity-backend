@@ -19,6 +19,7 @@ export interface IIssue extends Document {
   location?: string;
   coordinates?: { lat: number; lng: number };
   reporter?: { name?: string; email?: string; phone?: string };
+  reporterUser?: Schema.Types.ObjectId; // reference to User who created (authenticated)
   attachments: IAttachment[];
   createdAt: Date;
   updatedAt: Date;
@@ -61,6 +62,7 @@ const IssueSchema = new Schema<IIssue>(
       email: String,
       phone: String,
     },
+    reporterUser: { type: Schema.Types.ObjectId, ref: "User", index: true },
     attachments: { type: [AttachmentSchema], default: [] },
   },
   { timestamps: true }

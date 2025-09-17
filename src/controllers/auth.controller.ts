@@ -140,6 +140,10 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    // Update last login timestamp (used to include user in leaderboard / active users)
+    user.lastLoginAt = new Date();
+    await user.save();
+
     // Generate JWT token
     const accessToken = generateToken(user);
 
