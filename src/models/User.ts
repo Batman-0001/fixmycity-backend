@@ -17,6 +17,7 @@ export interface IUser extends Document {
   role: "citizen" | "admin";
   isPhoneVerified: boolean;
   address: IAddress;
+  avatarUrl?: string;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -74,6 +75,11 @@ const UserSchema = new Schema<IUser>(
     address: {
       type: AddressSchema,
       required: [true, "Address is required"],
+    },
+    avatarUrl: {
+      type: String,
+      required: false,
+      trim: true,
     },
   },
   {
