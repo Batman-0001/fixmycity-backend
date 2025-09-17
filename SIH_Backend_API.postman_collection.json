@@ -1,0 +1,482 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "SIH Backend API",
+    "description": "Complete API collection for SIH Issue Reporting and Rewards System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "12345678"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{BASE_URL}}/api/health",
+          "host": ["{{BASE_URL}}"],
+          "path": ["api", "health"]
+        },
+        "description": "Check API health and Cloudinary status"
+      },
+      "response": []
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Signup",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.environment.set('USER_ID', response.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Test User\",\n  \"phone\": \"+919876543210\",\n  \"email\": \"test@example.com\",\n  \"password\": \"Test@123\",\n  \"address\": {\n    \"street\": \"123 Test Street\",\n    \"city\": \"Mumbai\",\n    \"state\": \"MH\",\n    \"zip\": \"400001\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/auth/signup",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "auth", "signup"]
+            },
+            "description": "Register a new user"
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.environment.set('ACCESS_TOKEN', response.data.accessToken);",
+                  "    pm.environment.set('USER_ID', response.data.user.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+919876543210\",\n  \"password\": \"Test@123\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/auth/login",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Login with phone and password"
+          },
+          "response": []
+        }
+      ],
+      "description": "Authentication endpoints"
+    },
+    {
+      "name": "Issues",
+      "item": [
+        {
+          "name": "Create Issue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.environment.set('ISSUE_ID', response._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ACCESS_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Test Issue - Broken Street Light",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Street light not working on Main Road",
+                  "type": "text"
+                },
+                {
+                  "key": "urgency",
+                  "value": "medium",
+                  "type": "text"
+                },
+                {
+                  "key": "location",
+                  "value": "Main Road, Mumbai",
+                  "type": "text"
+                },
+                {
+                  "key": "coordinates",
+                  "value": "{\"lat\": 19.0760, \"lng\": 72.8777}",
+                  "type": "text"
+                },
+                {
+                  "key": "reporter",
+                  "value": "{\"name\": \"Test User\", \"email\": \"test@example.com\", \"phone\": \"+919876543210\"}",
+                  "type": "text"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/issues",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "issues"]
+            },
+            "description": "Create a new issue (awards +10 points)"
+          },
+          "response": []
+        },
+        {
+          "name": "List Issues",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/issues?page=1&limit=10",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "issues"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "status",
+                  "value": "pending",
+                  "disabled": true
+                },
+                {
+                  "key": "urgency",
+                  "value": "high",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "street",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get paginated list of issues with optional filters"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Issue by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/issues/{{ISSUE_ID}}",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "issues", "{{ISSUE_ID}}"]
+            },
+            "description": "Get specific issue details"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Issue",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "status",
+                  "value": "in-progress",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Updated description - Work in progress",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/issues/{{ISSUE_ID}}",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "issues", "{{ISSUE_ID}}"]
+            },
+            "description": "Update issue details"
+          },
+          "response": []
+        },
+        {
+          "name": "Resolve Issue (Quick)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/issues/{{ISSUE_ID}}/resolve",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "issues", "{{ISSUE_ID}}", "resolve"]
+            },
+            "description": "Mark issue as resolved (awards +5 points to reporter)"
+          },
+          "response": []
+        },
+        {
+          "name": "Issue Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/issues/meta/stats",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "issues", "meta", "stats"]
+            },
+            "description": "Get issue statistics by status and urgency"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Issue",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/issues/{{ISSUE_ID}}",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "issues", "{{ISSUE_ID}}"]
+            },
+            "description": "Delete issue and cleanup attachments"
+          },
+          "response": []
+        }
+      ],
+      "description": "Issue management endpoints"
+    },
+    {
+      "name": "Rewards",
+      "item": [
+        {
+          "name": "Get My Rewards",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ACCESS_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/rewards/me",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "rewards", "me"]
+            },
+            "description": "Get current user's points, rank, leaderboard, and achievements"
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Reward Transactions",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ACCESS_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/rewards/me/transactions",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "rewards", "me", "transactions"]
+            },
+            "description": "Get transaction history for current user"
+          },
+          "response": []
+        }
+      ],
+      "description": "Rewards and points system"
+    },
+    {
+      "name": "Profile",
+      "item": [
+        {
+          "name": "Get My Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ACCESS_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/profile/me",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "profile", "me"]
+            },
+            "description": "Get current user profile"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ACCESS_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "fullName",
+                  "value": "Updated Test User",
+                  "type": "text"
+                },
+                {
+                  "key": "address",
+                  "value": "{\"street\": \"456 Updated Street\", \"city\": \"Mumbai\", \"state\": \"MH\", \"zip\": \"400002\"}",
+                  "type": "text"
+                },
+                {
+                  "key": "avatar",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/profile/me",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "profile", "me"]
+            },
+            "description": "Update user profile with optional avatar upload"
+          },
+          "response": []
+        }
+      ],
+      "description": "User profile management"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [""]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [""]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "BASE_URL",
+      "value": "http://localhost:4000",
+      "type": "string"
+    },
+    {
+      "key": "ACCESS_TOKEN",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "USER_ID",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ISSUE_ID",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
